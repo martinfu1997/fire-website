@@ -113,6 +113,37 @@
       margin-bottom: 20px;
     }
 
+    /* ── Mode Toggle ── */
+    .mode-toggle {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 18px;
+      gap: 3px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 7px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: transparent;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--fire1), var(--fire2));
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(255,107,0,0.35);
+    }
+    .mode-btn:hover:not(.active) { color: var(--text); }
+
     /* ── Grid ── */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -512,7 +543,14 @@
   <div class="main-grid">
     <div class="card">
       <div class="card-title">Your Financial Profile</div>
-      <div class="grid-2" style="gap:14px;">
+
+      <!-- Mode Toggle -->
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="btnTraditional" onclick="setMode('traditional')">Traditional FIRE</button>
+        <button class="mode-btn" id="btnDwz" onclick="setMode('dwz')">Die with Zero</button>
+      </div>
+
+      <div class="grid-2" style="gap:14px;" id="inputGrid">
         <div class="field">
           <label>Current Age</label>
           <div class="input-wrap">
@@ -541,6 +579,14 @@
             <input type="number" id="savings" value="45000" min="0" />
           </div>
         </div>
+        <!-- Die with Zero: spend-down age field -->
+        <div class="field" id="dieAtAgeField" style="display:none;">
+          <label>Spend Down Until Age</label>
+          <div class="input-wrap">
+            <input type="number" id="dieAtAge" value="90" min="60" max="110" />
+            <span class="suffix" style="right:12px">yrs</span>
+          </div>
+        </div>
       </div>
 
       <div style="margin-top:18px;display:flex;flex-direction:column;gap:16px;">
@@ -551,7 +597,7 @@
           </div>
           <input type="range" id="returnRate" min="1" max="15" step="0.5" value="7" />
         </div>
-        <div class="range-field">
+        <div class="range-field" id="swrRow">
           <div class="range-header">
             <label>Safe Withdrawal Rate</label>
             <span class="range-val" id="swrVal">4%</span>
@@ -576,14 +622,14 @@
       </div>
 
       <div class="progress-section card">
-        <div class="card-title">Progress to FIRE</div>
+        <div class="card-title" id="progressLabel">Progress to FIRE</div>
         <div class="progress-header">
           <div>
             <div class="progress-pct" id="progressPct">—</div>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">of FIRE number reached</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;" id="progressSubLabel">of FIRE number reached</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:0.8rem;color:var(--muted);">Target</div>
+            <div style="font-size:0.8rem;color:var(--muted);" id="progressTargetLabel">Target</div>
             <div style="font-size:1rem;font-weight:700;color:var(--fire2)" id="fireNumSmall">—</div>
           </div>
         </div>
@@ -600,10 +646,10 @@
   <!-- ── Stat Cards ── -->
   <div class="grid-4" style="margin-bottom:20px;">
     <div class="stat-card fade-in">
-      <span class="stat-icon">🎯</span>
-      <div class="stat-label">FIRE Number</div>
+      <span class="stat-icon" id="statIcon1">🎯</span>
+      <div class="stat-label" id="statLabel1">FIRE Number</div>
       <div class="stat-value highlight" id="fireNum">—</div>
-      <div class="stat-sub">Annual expenses ÷ SWR</div>
+      <div class="stat-sub" id="statSub1">Annual expenses ÷ SWR</div>
     </div>
     <div class="stat-card fade-in">
       <span class="stat-icon">⏳</span>
@@ -618,18 +664,18 @@
       <div class="stat-sub" id="retireSubtext">—</div>
     </div>
     <div class="stat-card fade-in">
-      <span class="stat-icon">💰</span>
-      <div class="stat-label">Monthly Savings</div>
-      <div class="stat-value" id="monthlySavings">—</div>
-      <div class="stat-sub" id="monthlySavingsNote">After expenses</div>
+      <span class="stat-icon" id="statIcon4">💰</span>
+      <div class="stat-label" id="statLabel4">Monthly Savings</div>
+      <div class="stat-value" id="stat4Value">—</div>
+      <div class="stat-sub" id="stat4Sub">After expenses</div>
     </div>
   </div>
 
   <!-- ── Wealth Chart ── -->
   <section class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
-      <div class="card-title" style="margin-bottom:0">Projected Wealth Over Time</div>
-      <div style="display:flex;gap:16px;font-size:0.75rem;color:var(--muted);">
+      <div class="card-title" style="margin-bottom:0" id="chartTitle">Projected Wealth Over Time</div>
+      <div style="display:flex;gap:16px;font-size:0.75rem;color:var(--muted);" id="chartLegend">
         <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:3px;background:var(--fire2);display:inline-block;border-radius:2px;"></span>Portfolio</span>
         <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:3px;background:rgba(255,204,2,0.5);display:inline-block;border-radius:2px;border:1px dashed var(--fire3);"></span>FIRE Target</span>
       </div>
@@ -728,6 +774,58 @@
     : '$' + Math.round(n).toLocaleString();
   const fmtFull = n => '$' + Math.round(n).toLocaleString();
 
+  let fireMode = 'traditional';
+
+  function setMode(mode) {
+    fireMode = mode;
+    $('btnTraditional').classList.toggle('active', mode === 'traditional');
+    $('btnDwz').classList.toggle('active', mode === 'dwz');
+    $('dieAtAgeField').style.display = mode === 'dwz' ? '' : 'none';
+    $('swrRow').style.display = mode === 'dwz' ? 'none' : '';
+    calculate();
+  }
+
+  // ── DwZ helper: PV of annuity paying monthlyPmt for nMonths at monthlyR ──
+  function dwzTarget(monthlyPmt, monthlyR, nMonths) {
+    if (nMonths <= 0) return 0;
+    if (monthlyR === 0) return monthlyPmt * nMonths;
+    return monthlyPmt * (1 - Math.pow(1 + monthlyR, -nMonths)) / monthlyR;
+  }
+
+  // ── Years to Traditional FIRE (works with negative monthly savings) ──
+  function calcTraditionalYears(curSav, monthlySav, monthlyR, target) {
+    if (curSav >= target) return 0;
+    if (monthlyR === 0) {
+      if (monthlySav <= 0) return null;
+      return (target - curSav) / monthlySav / 12;
+    }
+    // Balance(t) = (curSav + monthlySav/r) * (1+r)^t - monthlySav/r
+    // Solve for t: (1+r)^t = (target + monthlySav/r) / (curSav + monthlySav/r)
+    const termA = curSav + monthlySav / monthlyR;
+    if (termA <= 0) return null; // savings eroding faster than growth
+    const termB = target + monthlySav / monthlyR;
+    if (termB <= 0) return null;
+    const ratio = termB / termA;
+    if (ratio <= 1) return 0;
+    return Math.log(ratio) / Math.log(1 + monthlyR) / 12;
+  }
+
+  // ── Years to Die-with-Zero FIRE (iterative, month by month) ──
+  function calcDwzYears(curSav, monthlySav, monthlyR, age, dieAtAge, monthlyExp) {
+    const maxMonths = Math.floor((dieAtAge - age - 0.5) * 12);
+    let bal = curSav;
+    for (let m = 0; m <= maxMonths; m++) {
+      const retAge = age + m / 12;
+      const nRet = (dieAtAge - retAge) * 12;
+      const target = dwzTarget(monthlyExp, monthlyR, nRet);
+      if (bal >= target) return m / 12;
+      // Advance one month
+      bal = bal * (1 + monthlyR) + monthlySav;
+      if (bal <= 0 && monthlySav <= 0) return null; // savings depleted
+    }
+    return null;
+  }
+
   // ── Chart setup ──
   let chart;
   const ctx = $('wealthChart').getContext('2d');
@@ -804,17 +902,28 @@
 
   // ── Core calculation ──
   function calculate() {
-    const age      = parseFloat($('age').value) || 28;
-    const income   = parseFloat($('income').value) || 0;
-    const expenses = parseFloat($('expenses').value) || 0;
-    const curSav   = parseFloat($('savings').value) || 0;
-    const annRet   = parseFloat($('returnRate').value) / 100;
-    const swrPct   = parseFloat($('swr').value) / 100;
+    const age       = parseFloat($('age').value) || 28;
+    const income    = parseFloat($('income').value) || 0;
+    const expenses  = parseFloat($('expenses').value) || 0;
+    const curSav    = parseFloat($('savings').value) || 0;
+    const annRet    = parseFloat($('returnRate').value) / 100;
+    const swrPct    = parseFloat($('swr').value) / 100;
+    const dieAtAge  = parseInt($('dieAtAge').value) || 90;
 
-    const monthlySav = income - expenses;
-    const savRate    = income > 0 ? (monthlySav / income) * 100 : 0;
-    const fireNum    = (expenses * 12) / swrPct;
-    const monthlyR   = Math.pow(1 + annRet, 1/12) - 1;
+    const monthlySav  = income - expenses;
+    const savRate     = income > 0 ? (monthlySav / income) * 100 : 0;
+    const annualExp   = expenses * 12;
+    const monthlyExp  = expenses;
+    const monthlyR    = Math.pow(1 + annRet, 1/12) - 1;
+
+    // Traditional FIRE number
+    const traditionalFireNum = swrPct > 0 ? annualExp / swrPct : 0;
+
+    // DwZ target at current age (what you'd need to retire today and draw to 0 at dieAtAge)
+    const dwzNow = dwzTarget(monthlyExp, monthlyR, (dieAtAge - age) * 12);
+
+    // Active FIRE target for progress display
+    const activeTarget = fireMode === 'traditional' ? traditionalFireNum : dwzNow;
 
     // ── Alert ──
     const alertEl = $('alert');
@@ -822,116 +931,205 @@
     alertEl.textContent = '';
 
     let yearsToFire = null;
-    let valid = true;
+    let alreadyFire = false;
 
-    if (income <= 0) {
-      alertEl.className = 'alert warn';
-      alertEl.textContent = '⚠️ Please enter a monthly income greater than $0.';
-      valid = false;
-    } else if (monthlySav <= 0) {
-      alertEl.className = 'alert warn';
-      alertEl.textContent = '⚠️ Your expenses exceed your income. Reduce expenses or increase income to reach FIRE.';
-      valid = false;
-    } else if (curSav >= fireNum) {
-      alertEl.className = 'alert info';
-      alertEl.textContent = '🎉 Congratulations! Your current savings already exceed your FIRE number. You\'re financially independent!';
-      yearsToFire = 0;
+    // Check already FIRE FIRST (before checking income vs expenses)
+    if (fireMode === 'traditional' && curSav >= traditionalFireNum && traditionalFireNum > 0) {
+      alreadyFire = true;
+    } else if (fireMode === 'dwz' && curSav >= dwzNow && dwzNow > 0) {
+      alreadyFire = true;
     }
 
-    // Compute years using compound interest formula: solve for n
-    if (valid && yearsToFire === null) {
-      if (monthlyR === 0) {
-        // no return: simple linear
-        yearsToFire = (fireNum - curSav) / monthlySav / 12;
+    if (alreadyFire) {
+      alertEl.className = 'alert info';
+      alertEl.textContent = 'You are already FIRE! 🎉';
+      yearsToFire = 0;
+    } else {
+      // Non-blocking warnings
+      if (income <= 0) {
+        alertEl.className = 'alert warn';
+        alertEl.textContent = '⚠️ Enter a monthly income to see your savings rate.';
+      } else if (monthlySav < 0) {
+        alertEl.className = 'alert warn';
+        alertEl.textContent = '⚠️ Expenses exceed income — drawing down savings. FIRE may still be reachable if investment returns are strong enough.';
+      }
+
+      // Calculate years to FIRE
+      if (fireMode === 'traditional') {
+        yearsToFire = calcTraditionalYears(curSav, monthlySav, monthlyR, traditionalFireNum);
       } else {
-        const ratio = (fireNum + monthlySav / monthlyR) / (curSav + monthlySav / monthlyR);
-        if (ratio <= 0) {
-          yearsToFire = 0;
-        } else {
-          const months = Math.log(ratio) / Math.log(1 + monthlyR);
-          yearsToFire = months / 12;
-        }
+        yearsToFire = calcDwzYears(curSav, monthlySav, monthlyR, age, dieAtAge, monthlyExp);
+      }
+
+      if (yearsToFire === null) {
+        alertEl.className = 'alert warn';
+        alertEl.textContent = '⚠️ At current savings and returns, this FIRE target is not reachable. Try increasing income, reducing expenses, or adjusting your return assumptions.';
       }
     }
 
-    const retireAge = valid ? age + (yearsToFire || 0) : null;
-    const progress  = fireNum > 0 ? Math.min(curSav / fireNum * 100, 100) : 0;
+    const retireAge = yearsToFire !== null ? age + yearsToFire : null;
+    const progress  = activeTarget > 0 ? Math.min(curSav / activeTarget * 100, 100) : 0;
 
     // ── Update savings rate ──
     $('savingsRateDisplay').textContent = savRate.toFixed(0) + '%';
-    $('savingsRateBadge').textContent   = 'Saving ' + fmt(Math.max(monthlySav,0)) + '/mo';
+    $('savingsRateBadge').textContent   = monthlySav >= 0
+      ? 'Saving ' + fmt(monthlySav) + '/mo'
+      : 'Drawing ' + fmt(-monthlySav) + '/mo';
     const msg = savRate >= 70 ? 'Extreme saver! FIRE is right around the corner. 🔥🔥🔥'
               : savRate >= 50 ? 'Excellent savings rate! You\'re a FIRE superstar. 🔥🔥'
               : savRate >= 30 ? 'Great savings rate! You\'re on the path to FIRE. 🔥'
               : savRate >= 15 ? 'Good start. Push savings higher to accelerate FIRE.'
               : savRate >  0  ? 'Low savings rate. Reduce expenses to speed up your timeline.'
-              :                  'Not saving yet. FIRE requires positive savings.';
+              : savRate === 0 ? 'Not saving yet. FIRE requires positive savings.'
+              :                  'Spending more than earning — relying on savings growth.';
     $('savingsRateMsg').textContent = msg;
 
-    // ── Update progress ──
+    // ── Update progress card ──
     $('progressPct').textContent = progress.toFixed(1) + '%';
     $('progressBar').style.width = progress + '%';
-    $('fireNumSmall').textContent = fmt(fireNum);
+    $('fireNumSmall').textContent = fmt(activeTarget);
+    if (fireMode === 'dwz') {
+      $('progressLabel').textContent = 'Progress to DwZ FIRE';
+      $('progressSubLabel').textContent = 'of spend-down target reached';
+      $('progressTargetLabel').textContent = 'DwZ Target';
+    } else {
+      $('progressLabel').textContent = 'Progress to FIRE';
+      $('progressSubLabel').textContent = 'of FIRE number reached';
+      $('progressTargetLabel').textContent = 'Target';
+    }
 
     // ── Update stat cards ──
-    $('fireNum').textContent = fmt(fireNum);
-    if (!valid && yearsToFire === null) {
+    if (fireMode === 'traditional') {
+      $('statIcon1').textContent = '🎯';
+      $('statLabel1').textContent = 'FIRE Number';
+      $('fireNum').textContent = fmt(traditionalFireNum);
+      $('statSub1').textContent = 'Annual expenses ÷ SWR';
+    } else {
+      $('statIcon1').textContent = '⚖️';
+      $('statLabel1').textContent = 'DwZ Target';
+      $('fireNum').textContent = fmt(dwzNow);
+      $('statSub1').textContent = 'vs ' + fmt(traditionalFireNum) + ' traditional';
+    }
+
+    if (yearsToFire === null) {
       $('yearsToFire').textContent = '—';
-      $('fireDate').textContent    = '—';
+      $('fireDate').textContent    = 'Not reachable';
       $('retireAge').textContent   = '—';
       $('retireSubtext').textContent = '—';
     } else if (yearsToFire === 0) {
       $('yearsToFire').textContent = '0';
       $('fireDate').textContent    = 'Already there!';
       $('retireAge').textContent   = age.toFixed(0);
-      $('retireSubtext').textContent = 'You\'re already FI!';
+      if (fireMode === 'dwz') {
+        $('retireSubtext').textContent = 'Portfolio runs out: Age ' + dieAtAge;
+      } else {
+        $('retireSubtext').textContent = 'You\'re already FI!';
+      }
     } else {
-      const y = yearsToFire.toFixed(1);
-      const m = Math.round((yearsToFire % 1) * 12);
       const yInt = Math.floor(yearsToFire);
-      $('yearsToFire').textContent = y;
+      const m    = Math.round((yearsToFire % 1) * 12);
+      $('yearsToFire').textContent = yearsToFire.toFixed(1);
       $('fireDate').textContent    = yInt + ' yrs ' + (m > 0 ? m + ' mo' : '');
       $('retireAge').textContent   = retireAge.toFixed(1);
-      $('retireSubtext').textContent = retireAge < 40 ? 'Lean FIRE territory! 🔥'
-                                      : retireAge < 50 ? 'Excellent early retirement!'
-                                      : retireAge < 60 ? 'Early retirement achieved!'
-                                      : 'On track for retirement.';
+      if (fireMode === 'dwz') {
+        $('retireSubtext').textContent = 'Portfolio runs out: Age ' + dieAtAge;
+      } else {
+        $('retireSubtext').textContent = retireAge < 40 ? 'Lean FIRE territory! 🔥'
+                                        : retireAge < 50 ? 'Excellent early retirement!'
+                                        : retireAge < 60 ? 'Early retirement achieved!'
+                                        : 'On track for retirement.';
+      }
     }
-    $('monthlySavings').textContent = fmt(Math.max(monthlySav, 0));
-    $('monthlySavingsNote').textContent = savRate > 0
-      ? savRate.toFixed(0) + '% savings rate'
-      : 'Increase savings to progress';
+
+    // Stat card 4: mode-specific
+    if (fireMode === 'traditional') {
+      $('statIcon4').textContent  = '💰';
+      $('statLabel4').textContent = 'Monthly Savings';
+      $('stat4Value').textContent = fmt(Math.max(monthlySav, 0));
+      $('stat4Sub').textContent   = savRate > 0 ? savRate.toFixed(0) + '% savings rate' : 'Increase savings to progress';
+    } else {
+      // Monthly drawdown in retirement = monthly expenses (portfolio sized to cover this)
+      $('statIcon4').textContent  = '📉';
+      $('statLabel4').textContent = 'Monthly Drawdown';
+      $('stat4Value').textContent = fmt(monthlyExp);
+      $('stat4Sub').textContent   = 'Covered until Age ' + dieAtAge;
+    }
 
     // ── Build chart data ──
-    buildChartData(curSav, monthlySav, monthlyR, fireNum, yearsToFire, age, valid);
+    buildChartData(curSav, monthlySav, monthlyR, traditionalFireNum, dwzNow,
+                   yearsToFire, age, dieAtAge, monthlyExp);
 
     // ── Milestones ──
-    buildMilestones(curSav, fireNum, monthlySav, monthlyR, age);
+    buildMilestones(curSav, activeTarget, monthlySav, monthlyR, age);
   }
 
-  function buildChartData(curSav, monthlySav, monthlyR, fireNum, yearsToFire, age, valid) {
-    const years = valid && yearsToFire !== null
-      ? Math.min(Math.ceil(yearsToFire) + 5, 60)
-      : 40;
-
-    const labels = [];
+  function buildChartData(curSav, monthlySav, monthlyR, tradTarget, dwzNow,
+                           yearsToFire, age, dieAtAge, monthlyExp) {
+    const labels    = [];
     const portfolio = [];
-    const target = [];
-    let bal = curSav;
+    const targetLine = [];
 
-    for (let m = 0; m <= years * 12; m += 3) {
-      const yr = m / 12;
-      labels.push((age + yr).toFixed(0) + ' yrs');
-      bal = curSav * Math.pow(1 + monthlyR, m) + (monthlyR > 0
-        ? monthlySav * (Math.pow(1 + monthlyR, m) - 1) / monthlyR
-        : monthlySav * m);
-      portfolio.push(Math.max(bal, 0));
-      target.push(fireNum);
+    if (fireMode === 'traditional') {
+      // Accumulation phase only, show traditional target as flat line
+      const years = yearsToFire !== null
+        ? Math.min(Math.ceil(yearsToFire) + 5, 60)
+        : 40;
+
+      for (let m = 0; m <= years * 12; m += 3) {
+        const yr  = m / 12;
+        const bal = curSav * Math.pow(1 + monthlyR, m) + (monthlyR > 0
+          ? monthlySav * (Math.pow(1 + monthlyR, m) - 1) / monthlyR
+          : monthlySav * m);
+        labels.push((age + yr).toFixed(0) + ' yrs');
+        portfolio.push(Math.max(bal, 0));
+        targetLine.push(tradTarget);
+      }
+    } else {
+      // Die with Zero: accumulation phase + drawdown phase
+      const accYears = yearsToFire !== null ? yearsToFire : Math.min(dieAtAge - age - 1, 40);
+      const accMonths = Math.ceil(accYears * 12);
+
+      // Accumulation
+      let bal = curSav;
+      for (let m = 0; m <= accMonths; m += 3) {
+        const yr = m / 12;
+        bal = curSav * Math.pow(1 + monthlyR, m) + (monthlyR > 0
+          ? monthlySav * (Math.pow(1 + monthlyR, m) - 1) / monthlyR
+          : monthlySav * m);
+        const retAge = age + yr;
+        const nRet   = (dieAtAge - retAge) * 12;
+        labels.push(retAge.toFixed(0) + ' yrs');
+        portfolio.push(Math.max(bal, 0));
+        targetLine.push(dwzTarget(monthlyExp, monthlyR, nRet));
+      }
+
+      if (yearsToFire !== null) {
+        // Drawdown phase from retirement to dieAtAge
+        const retireBal = curSav * Math.pow(1 + monthlyR, accMonths) + (monthlyR > 0
+          ? monthlySav * (Math.pow(1 + monthlyR, accMonths) - 1) / monthlyR
+          : monthlySav * accMonths);
+        const retireAge  = age + accYears;
+        const retMonths  = (dieAtAge - retireAge) * 12;
+
+        let drawBal = Math.max(retireBal, 0);
+        for (let m = 3; m <= retMonths; m += 3) {
+          const curAge = retireAge + m / 12;
+          // Each month: grow by return, subtract expenses
+          for (let step = 0; step < 3; step++) {
+            drawBal = drawBal * (1 + monthlyR) - monthlyExp;
+          }
+          labels.push(curAge.toFixed(0) + ' yrs');
+          portfolio.push(Math.max(drawBal, 0));
+          const nRem = (dieAtAge - curAge) * 12;
+          targetLine.push(dwzTarget(monthlyExp, monthlyR, nRem));
+        }
+      }
     }
 
     chart.data.labels = labels;
     chart.data.datasets[0].data = portfolio;
-    chart.data.datasets[1].data = target;
+    chart.data.datasets[1].data = targetLine;
+    chart.data.datasets[1].label = fireMode === 'dwz' ? 'DwZ Minimum' : 'FIRE Target';
     chart.update('active');
   }
 
@@ -950,16 +1148,18 @@
     milestones.forEach(m => {
       const target = fireNum * m.pct / 100;
       let ageLabel = '';
-      if (monthlySav > 0 && monthlyR >= 0) {
-        const ratio = (target + (monthlyR > 0 ? monthlySav / monthlyR : 0))
-                    / (curSav  + (monthlyR > 0 ? monthlySav / monthlyR : 0));
-        if (ratio > 0 && ratio !== Infinity) {
-          const months = monthlyR > 0
-            ? Math.log(ratio) / Math.log(1 + monthlyR)
-            : (target - curSav) / monthlySav;
-          if (months >= 0) {
-            const ageAt = age + months / 12;
-            ageLabel = 'Age ' + ageAt.toFixed(0);
+      if (monthlyR >= 0) {
+        const termA = curSav  + (monthlyR > 0 ? monthlySav / monthlyR : 0);
+        const termB = target  + (monthlyR > 0 ? monthlySav / monthlyR : 0);
+        if (termA > 0 && termB > 0) {
+          const ratio = termB / termA;
+          if (ratio > 0) {
+            const months = monthlyR > 0
+              ? Math.log(ratio) / Math.log(1 + monthlyR)
+              : (monthlySav > 0 ? (target - curSav) / monthlySav : Infinity);
+            if (isFinite(months) && months >= 0) {
+              ageLabel = 'Age ' + (age + months / 12).toFixed(0);
+            }
           }
         }
       }
@@ -988,7 +1188,7 @@
   });
 
   // ── All inputs ──
-  ['age','income','expenses','savings'].forEach(id => {
+  ['age','income','expenses','savings','dieAtAge'].forEach(id => {
     $(id).addEventListener('input', calculate);
   });
 
